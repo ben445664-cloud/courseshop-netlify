@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>訂單管理｜管理後台</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .admin-wrapper { min-height: 100vh; display: flex; flex-direction: column; }
+    .admin-topbar { background: black; color: white; padding: 0.75rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+    .admin-topbar h1 { font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: 1.3rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .admin-topbar-right { display: flex; align-items: center; gap: 1rem; }
+    .admin-topbar-right span { font-size: 0.85rem; opacity: 0.8; }
+    .admin-topbar-right a { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: white; opacity: 0.7; }
+    .admin-topbar-right a:hover { opacity: 1; }
+    .admin-topbar-right button { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; background: white; color: black; border: none; padding: 0.35rem 0.75rem; cursor: pointer; }
+    .admin-body { display: flex; flex: 1; }
+    .admin-content { flex: 1; padding: 2rem; overflow: auto; }
+
+    .filter-tabs { display: flex; gap: 0; border: 3px solid black; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .filter-tab {
+      font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-size: 0.85rem;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 0.6rem 1.25rem; cursor: pointer; border-right: 3px solid black;
+      background: white; color: black; transition: all 0.1s;
+    }
+    .filter-tab:last-child { border-right: none; }
+    .filter-tab:hover { background: #f5f5f5; }
+    .filter-tab.active { background: black; color: white; }
+    .filter-count { font-family: "Space Grotesk", sans-serif; font-size: 0.75rem; font-weight: 400; margin-left: 0.25rem; opacity: 0.6; }
+
+    .btn-sm {
+      font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.75rem;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 0.3rem 0.6rem; border: 2px solid black; cursor: pointer; transition: all 0.1s;
+    }
+    .btn-sm:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0px black; }
+    .btn-confirm { background: #16a34a; color: white; border-color: #16a34a; }
+    .btn-confirm:hover { box-shadow: 2px 2px 0px #16a34a; }
+    .btn-delete { background: white; color: #dc2626; border-color: #dc2626; }
+    .btn-delete:hover { background: #dc2626; color: white; box-shadow: 2px 2px 0px #dc2626; }
+    .btn-detail { background: white; color: black; }
+
+    .ops-cell { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+    @media (max-width: 768px) {
+      .admin-body { flex-direction: column; }
+      .admin-sidebar { width: 100%; border-right: none; border-bottom: 3px solid black; display: flex; overflow-x: auto; }
+      .admin-sidebar-link { white-space: nowrap; border-left: none !important; border-bottom: 3px solid transparent; }
+      .admin-sidebar-link.active { border-bottom-color: white; }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-wrapper">
+    <div class="admin-topbar">
+      <h1>Admin Panel</h1>
+      <div class="admin-topbar-right">
+        <span id="admin-name"></span>
+        <a href="/">前台</a>
+        <button onclick="adminLogout()">登出</button>
+      </div>
+    </div>
+    <div class="admin-body">
+      <nav class="admin-sidebar">
+        <a href="/admin/" class="admin-sidebar-link">總覽</a>
+        <a href="/admin/orders.html" class="admin-sidebar-link active">訂單管理</a>
+        <a href="/admin/contracts.html" class="admin-sidebar-link">合約管理</a>
+        <a href="/admin/plans.html" class="admin-sidebar-link">課程方案</a>
+      </nav>
+      <main class="admin-content">
+        <h2 class="text-brutal-md mb-6">訂單管理</h2>
+
+        <!-- Filter Tabs -->
+        <div class="filter-tabs" id="filter-tabs">
+          <div class="filter-tab active" data-filter="all">全部<span class="filter-count" id="count-all"></span></div>
+          <div class="filter-tab" data-filter="pending_signature">待簽名<span class="filter-count" id="count-pending_signature"></span></div>
+          <div class="filter-tab" data-filter="pending_payment">待付款<span class="filter-count" id="count-pending_payment"></span></div>
+          <div class="filter-tab" data-filter="paid">已付款<span class="filter-count" id="count-paid"></span></div>
+          <div class="filter-tab" data-filter="cancelled">已取消<span class="filter-count" id="count-cancelled"></span></div>
+        </div>
+
+        <!-- Orders Table -->
+        <div class="card-brutal">
+          <div class="overflow-auto">
+            <table>
+              <thead>
+                <tr style="border-bottom: 3px solid black;">
+                  <th>訂單編號</th>
+                  <th>學生姓名</th>
+                  <th>電子郵件</th>
+                  <th>課程方案</th>
+                  <th>金額</th>
+                  <th>狀態</th>
+                  <th>建立時間</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody"></tbody>
+            </table>
+          </div>
+          <div id="no-orders" class="hidden" style="text-align:center;padding:2rem;color:#999;">
+            此分類無訂單資料
+          </div>
+          <div id="loading" style="text-align:center;padding:2rem;">
+            <span class="loading-dot" style="animation:pulse 1s infinite 0s;"></span>
+            <span class="loading-dot" style="animation:pulse 1s infinite 0.2s;margin-left:4px;"></span>
+            <span class="loading-dot" style="animation:pulse 1s infinite 0.4s;margin-left:4px;"></span>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const statusMap = {
+      pending_signature: { text: '待簽名', class: 'badge-pending-signature' },
+      pending_payment: { text: '待付款', class: 'badge-pending-payment' },
+      payment_processing: { text: '付款中', class: 'badge-payment-processing' },
+      paid: { text: '已付款', class: 'badge-paid' },
+      cancelled: { text: '已取消', class: 'badge-cancelled' },
+      refunded: { text: '已退款', class: 'badge-refunded' },
+    };
+
+    function getStatusBadge(status) {
+      const s = statusMap[status] || { text: status, class: '' };
+      return `<span class="badge ${s.class}">${s.text}</span>`;
+    }
+
+    function parseJwt(token) {
+      try {
+        const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        return JSON.parse(atob(base64));
+      } catch { return {}; }
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('zh-TW') + ' ' + d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    let allOrders = [];
+    let currentFilter = 'all';
+
+    function renderOrders() {
+      const filtered = currentFilter === 'all'
+        ? allOrders
+        : allOrders.filter(o => o.status === currentFilter);
+
+      const tbody = document.getElementById('orders-tbody');
+      const noOrders = document.getElementById('no-orders');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        noOrders.classList.remove('hidden');
+        return;
+      }
+
+      noOrders.classList.add('hidden');
+      tbody.innerHTML = filtered.map(o => {
+        let ops = `<a href="/admin/order-detail.html?id=${o.id}" class="btn-sm btn-detail">詳情</a>`;
+
+        // Show confirm button for transfer orders with pending_payment status
+        if (o.payment_method === 'transfer' && o.status === 'pending_payment') {
+          ops += `<button class="btn-sm btn-confirm" onclick="confirmPayment('${o.id}')">&#10003; 確認付款</button>`;
+        }
+
+        ops += `<button class="btn-sm btn-delete" onclick="deleteOrder('${o.id}')">刪除</button>`;
+
+        return `
+          <tr style="border-bottom: 1px solid #eee;">
+            <td style="font-family:'Space Grotesk';font-weight:600;font-size:0.85rem;">${o.order_no || o.id?.slice(0, 8) || '-'}</td>
+            <td>${o.student_name || '-'}</td>
+            <td style="font-size:0.85rem;">${o.student_email || o.email || '-'}</td>
+            <td>${o.plan_name || '-'}</td>
+            <td style="font-weight:600;">NT$${(o.amount || 0).toLocaleString()}</td>
+            <td>${getStatusBadge(o.status)}</td>
+            <td style="font-size:0.8rem;color:#666;">${formatDate(o.created_at)}</td>
+            <td><div class="ops-cell">${ops}</div></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateCounts() {
+      document.getElementById('count-all').textContent = `(${allOrders.length})`;
+      const statuses = ['pending_signature', 'pending_payment', 'paid', 'cancelled'];
+      statuses.forEach(s => {
+        const el = document.getElementById(`count-${s}`);
+        if (el) el.textContent = `(${allOrders.filter(o => o.status === s).length})`;
+      });
+    }
+
+    async function loadOrders() {
+      try {
+        const data = await apiGet('admin-orders');
+        allOrders = Array.isArray(data) ? data : (data.orders || []);
+        document.getElementById('loading').classList.add('hidden');
+        updateCounts();
+        renderOrders();
+      } catch (err) {
+        document.getElementById('loading').classList.add('hidden');
+        showToast('載入訂單失敗: ' + err.message, 'error');
+      }
+    }
+
+    async function confirmPayment(orderId) {
+      if (!confirm('確定要確認此訂單的付款嗎？')) return;
+      try {
+        await apiPost('admin-orders', { action: 'confirm', orderId });
+        showToast('付款確認成功');
+        loadOrders();
+      } catch (err) {
+        showToast('操作失敗: ' + err.message, 'error');
+      }
+    }
+
+    async function deleteOrder(orderId) {
+      if (!confirm('確定要刪除此訂單嗎？此操作無法復原。')) return;
+      try {
+        await apiDelete(`admin-orders?id=${orderId}`);
+        showToast('訂單已刪除');
+        loadOrders();
+      } catch (err) {
+        showToast('刪除失敗: ' + err.message, 'error');
+      }
+    }
+
+    // Filter tabs
+    document.getElementById('filter-tabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('.filter-tab');
+      if (!tab) return;
+      document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      currentFilter = tab.dataset.filter;
+      renderOrders();
+    });
+
+    // Init
+    if (requireAdmin()) {
+      const token = localStorage.getItem('admin_token');
+      const payload = parseJwt(token);
+      document.getElementById('admin-name').textContent = payload.name || 'Admin';
+      loadOrders();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>付款結果｜韋大期貨課程簽約</title>
+  <meta name="description" content="付款結果確認" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/api.js"></script>
+</head>
+<body class="min-h-screen">
+
+  <!-- NAV -->
+  <nav class="sticky top-0 z-50 bg-white border-b-3 flex items-center justify-between" style="padding:1rem 1.5rem">
+    <a href="/" class="nav-brand flex items-center gap-2" style="font-size:1rem">&larr; COURSE CONTRACT</a>
+  </nav>
+
+  <main class="container py-16" style="max-width:600px;text-align:center">
+    <!-- Success view -->
+    <div id="successView" style="display:none">
+      <div style="width:100px;height:100px;border:3px solid black;display:flex;align-items:center;justify-content:center;font-size:3rem;margin:0 auto 2rem;background:black;color:white">&#10003;</div>
+      <h1 class="text-brutal-lg mb-4">
+        <span style="display:block;font-weight:400;color:#888;font-size:0.5em">付款</span>
+        成功
+      </h1>
+      <div class="card-brutal-sm mb-6" style="text-align:left">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:#888;margin-bottom:0.75rem">付款明細</div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <div style="font-size:0.7rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.1em">商店訂單編號</div>
+            <div id="merchantTradeNo" style="font-weight:700;font-family:'SF Mono','Fira Code',monospace;font-size:0.9rem"></div>
+          </div>
+          <div>
+            <div style="font-size:0.7rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.1em">綠界交易編號</div>
+            <div id="tradeNo" style="font-weight:700;font-family:'SF Mono','Fira Code',monospace;font-size:0.9rem"></div>
+          </div>
+        </div>
+      </div>
+      <p style="color:#888;margin-bottom:2rem;font-size:0.9rem">付款已完成，感謝您的購買！如有任何問題，請透過 LINE 聯繫我們。</p>
+      <div class="space-y-4" style="max-width:400px;margin:0 auto">
+        <a href="https://line.me/R/ti/p/@futures_lab" target="_blank" rel="noopener"
+           class="btn-brutal w-full" style="font-size:1rem;padding:0.875rem 2rem;background:#06C755;border-color:#06C755;box-shadow:4px 4px 0 #047d3a">
+          加入官方 LINE
+        </a>
+        <a href="/" class="btn-brutal-outline w-full" style="font-size:1rem;padding:0.875rem 2rem">
+          返回首頁
+        </a>
+      </div>
+    </div>
+
+    <!-- Fail view -->
+    <div id="failView" style="display:none">
+      <div style="width:100px;height:100px;border:3px solid #dc2626;display:flex;align-items:center;justify-content:center;font-size:3rem;margin:0 auto 2rem;background:#dc2626;color:white">&#10007;</div>
+      <h1 class="text-brutal-lg mb-4">
+        <span style="display:block;font-weight:400;color:#888;font-size:0.5em">付款</span>
+        失敗
+      </h1>
+      <p style="color:#888;margin-bottom:0.5rem;font-size:0.9rem">很抱歉，您的付款未成功完成。</p>
+      <p id="failReason" style="color:#dc2626;font-weight:700;margin-bottom:2rem;font-size:0.9rem"></p>
+      <div class="space-y-4" style="max-width:400px;margin:0 auto">
+        <a href="https://line.me/R/ti/p/@futures_lab" target="_blank" rel="noopener"
+           class="btn-brutal w-full" style="font-size:1rem;padding:0.875rem 2rem;background:#06C755;border-color:#06C755;box-shadow:4px 4px 0 #047d3a">
+          聯繫客服
+        </a>
+        <a href="/" class="btn-brutal-outline w-full" style="font-size:1rem;padding:0.875rem 2rem">
+          返回首頁
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t-3" style="padding:2rem 1.5rem;text-align:center">
+    <div style="font-size:0.75rem;color:#888">
+      付款由綠界科技 ECPay 安全處理
+    </div>
+  </footer>
+
+  <script>
+    (function() {
+      var params = new URLSearchParams(window.location.search);
+      var rtnCode = params.get('RtnCode');
+      var merchantTradeNo = params.get('MerchantTradeNo') || '';
+      var tradeNo = params.get('TradeNo') || '';
+
+      if (rtnCode === '1') {
+        document.getElementById('successView').style.display = 'block';
+        document.getElementById('merchantTradeNo').textContent = merchantTradeNo || '-';
+        document.getElementById('tradeNo').textContent = tradeNo || '-';
+      } else {
+        document.getElementById('failView').style.display = 'block';
+        if (rtnCode) {
+          document.getElementById('failReason').textContent = '錯誤代碼：' + rtnCode;
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

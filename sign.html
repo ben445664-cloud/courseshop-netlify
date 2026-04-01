@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>電子簽名｜韋大期貨課程簽約</title>
+  <meta name="description" content="電子簽名確認合約" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/api.js"></script>
+</head>
+<body class="min-h-screen">
+
+  <!-- NAV -->
+  <nav class="sticky top-0 z-50 bg-white border-b-3 flex items-center justify-between" style="padding:1rem 1.5rem">
+    <a href="/" class="nav-brand flex items-center gap-2" style="font-size:1rem">&larr; COURSE CONTRACT</a>
+    <div class="flex gap-1 items-center flex-wrap">
+      <span class="step-indicator step-done">合約</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-done">資料</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-done">方案</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-active">簽名</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-future">付款</span>
+    </div>
+  </nav>
+
+  <!-- SIGNING VIEW -->
+  <main id="signView" class="container py-8" style="max-width:700px">
+    <!-- Header -->
+    <div style="margin-bottom:1.5rem">
+      <div class="section-tag">步驟 04 / 05</div>
+      <h1 class="text-brutal-lg">
+        <span style="display:block;font-weight:400;color:#888;font-size:0.5em">電子</span>
+        簽名
+      </h1>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading" class="flex items-center justify-center gap-3 py-12" style="color:#888;font-weight:700">
+      <div style="width:1rem;height:1rem;border:3px solid #ddd;border-top-color:black;border-radius:50%;animation:spin 0.6s linear infinite"></div>
+      載入訂單中...
+    </div>
+    <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+
+    <!-- Order content (hidden until loaded) -->
+    <div id="orderContent" style="display:none">
+      <!-- Order summary -->
+      <div class="card-brutal-sm mb-6">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:#888;margin-bottom:0.75rem">訂單摘要</div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <div style="font-size:0.7rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.1em">方案</div>
+            <div id="orderPlan" style="font-weight:700"></div>
+          </div>
+          <div>
+            <div style="font-size:0.7rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.1em">金額</div>
+            <div id="orderAmount" style="font-weight:700;font-family:'SF Mono','Fira Code',monospace"></div>
+          </div>
+          <div>
+            <div style="font-size:0.7rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.1em">簽約人</div>
+            <div id="orderName" style="font-weight:700"></div>
+          </div>
+          <div>
+            <div style="font-size:0.7rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.1em">訂單編號</div>
+            <div id="orderNo" style="font-weight:700;font-family:'SF Mono','Fira Code',monospace;font-size:0.9rem"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Signature canvas -->
+      <div style="margin-bottom:0.5rem;font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:0.8rem;letter-spacing:0.1em;text-transform:uppercase">
+        請在下方簽名
+      </div>
+      <div style="border:3px solid black;background:white;position:relative;margin-bottom:1rem">
+        <canvas id="signCanvas" width="800" height="300" style="display:block;width:100%;cursor:crosshair;touch-action:none"></canvas>
+        <div id="signHint" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#ccc;font-size:1.25rem;font-weight:700;pointer-events:none;text-align:center">
+          在此處簽名
+        </div>
+      </div>
+
+      <!-- Signature actions -->
+      <div class="flex gap-3 mb-6 flex-wrap">
+        <button id="clearBtn" class="btn-brutal-outline" style="padding:0.6rem 1.5rem;font-size:0.9rem">清除重簽</button>
+        <button id="submitBtn" class="btn-brutal flex-1" style="font-size:1.1rem;padding:0.875rem 2rem">確認簽名 &rarr;</button>
+      </div>
+
+      <!-- Legal notice -->
+      <div style="background:#f5f5f5;border:3px solid black;padding:1rem 1.25rem;font-size:0.75rem;color:#737373;line-height:1.6;margin-bottom:1rem">
+        依據《電子簽章法》第 4 條，以電子方式所為之簽名，其效力等同於書面簽名。本電子簽名具有法律效力，簽署後即表示您同意合約所載之全部條款。
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div id="errorBox" class="hidden" style="border:2px solid #dc2626;background:#fef2f2;padding:1rem;font-size:0.9rem;font-weight:700;color:#dc2626;margin-top:1rem"></div>
+  </main>
+
+  <!-- COMPLETION VIEW -->
+  <main id="completionView" class="container py-16" style="max-width:600px;display:none;text-align:center">
+    <div style="width:80px;height:80px;border:3px solid black;display:flex;align-items:center;justify-content:center;font-size:2rem;margin:0 auto 1.5rem;background:black;color:white">&#10003;</div>
+    <h2 class="text-brutal-lg mb-4">
+      <span style="display:block;font-weight:400;color:#888;font-size:0.5em">簽約</span>
+      完成
+    </h2>
+    <p style="color:#888;margin-bottom:2rem;font-size:1rem">合約已簽署完成，請選擇付款方式繼續</p>
+    <div id="paymentButtons" class="space-y-4" style="max-width:400px;margin:0 auto"></div>
+  </main>
+
+  <script>
+    (function() {
+      var params = new URLSearchParams(window.location.search);
+      var orderNo = params.get('orderNo');
+      if (!orderNo) {
+        document.getElementById('loading').innerHTML = '<span style="color:#dc2626;font-weight:700">缺少訂單編號</span>';
+        return;
+      }
+
+      var canvas = document.getElementById('signCanvas');
+      var ctx = canvas.getContext('2d');
+      var signHint = document.getElementById('signHint');
+      var isDrawing = false;
+      var hasDrawn = false;
+      var orderData = null;
+
+      // Canvas drawing
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      function getPos(e) {
+        var rect = canvas.getBoundingClientRect();
+        var scaleX = canvas.width / rect.width;
+        var scaleY = canvas.height / rect.height;
+        if (e.touches) {
+          return {
+            x: (e.touches[0].clientX - rect.left) * scaleX,
+            y: (e.touches[0].clientY - rect.top) * scaleY
+          };
+        }
+        return {
+          x: (e.clientX - rect.left) * scaleX,
+          y: (e.clientY - rect.top) * scaleY
+        };
+      }
+
+      function startDraw(e) {
+        e.preventDefault();
+        isDrawing = true;
+        hasDrawn = true;
+        signHint.style.display = 'none';
+        var pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+      }
+
+      function draw(e) {
+        if (!isDrawing) return;
+        e.preventDefault();
+        var pos = getPos(e);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+      }
+
+      function stopDraw() {
+        isDrawing = false;
+      }
+
+      // Mouse events
+      canvas.addEventListener('mousedown', startDraw);
+      canvas.addEventListener('mousemove', draw);
+      canvas.addEventListener('mouseup', stopDraw);
+      canvas.addEventListener('mouseleave', stopDraw);
+
+      // Touch events
+      canvas.addEventListener('touchstart', startDraw, { passive: false });
+      canvas.addEventListener('touchmove', draw, { passive: false });
+      canvas.addEventListener('touchend', stopDraw);
+      canvas.addEventListener('touchcancel', stopDraw);
+
+      // Clear
+      document.getElementById('clearBtn').addEventListener('click', function() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasDrawn = false;
+        signHint.style.display = 'block';
+      });
+
+      // Load order
+      async function loadOrder() {
+        try {
+          var data = await apiGet('orders?orderNo=' + encodeURIComponent(orderNo));
+          orderData = data.order || data;
+
+          document.getElementById('orderPlan').textContent = orderData.planName || orderData.plan_name || '-';
+          document.getElementById('orderAmount').textContent = 'NT$ ' + Number(orderData.amount || 0).toLocaleString();
+          document.getElementById('orderName').textContent = orderData.studentName || orderData.student_name || '-';
+          document.getElementById('orderNo').textContent = orderNo;
+
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('orderContent').style.display = 'block';
+        } catch (err) {
+          document.getElementById('loading').style.display = 'none';
+          var errorBox = document.getElementById('errorBox');
+          errorBox.textContent = '載入訂單失敗：' + err.message;
+          errorBox.classList.remove('hidden');
+        }
+      }
+
+      loadOrder();
+
+      // Submit signature
+      document.getElementById('submitBtn').addEventListener('click', async function() {
+        if (!hasDrawn) {
+          showToast('請先簽名', 'error');
+          return;
+        }
+
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = '提交中...';
+
+        try {
+          var signatureBase64 = canvas.toDataURL('image/png');
+
+          var sigResult = await apiPost('signatures', {
+            orderNo: orderNo,
+            signatureBase64: signatureBase64
+          });
+
+          // Submit signature to update order status
+          await apiPost('submit-signature', {
+            orderNo: orderNo,
+            signatureImageUrl: sigResult.url,
+            signatureImageKey: sigResult.key,
+            screenResolution: window.screen.width + 'x' + window.screen.height
+          });
+
+          // Show completion view
+          document.getElementById('signView').style.display = 'none';
+          document.getElementById('completionView').style.display = 'block';
+
+          renderPaymentButtons();
+        } catch (err) {
+          var errorBox = document.getElementById('errorBox');
+          errorBox.textContent = '簽名提交失敗：' + err.message;
+          errorBox.classList.remove('hidden');
+          btn.disabled = false;
+          btn.innerHTML = '確認簽名 &rarr;';
+        }
+      });
+
+      function renderPaymentButtons() {
+        var container = document.getElementById('paymentButtons');
+        var planType = orderData.planType || orderData.plan_type || '';
+
+        if (planType === 'transfer') {
+          container.innerHTML =
+            '<a href="/transfer-info.html?orderNo=' + encodeURIComponent(orderNo) + '" class="btn-brutal w-full" style="font-size:1.1rem;padding:1rem 2rem">' +
+            '查看匯款資訊 &rarr;</a>';
+        } else if (planType === 'full_card') {
+          container.innerHTML =
+            '<a href="https://p.ecpay.com.tw/62B371C" target="_blank" rel="noopener" class="btn-brutal w-full" style="font-size:1.1rem;padding:1rem 2rem">' +
+            '前往綠界刷卡 &rarr;</a>';
+        } else if (planType === 'installment') {
+          container.innerHTML =
+            '<a href="https://p.ecpay.com.tw/96C7F47" target="_blank" rel="noopener" class="btn-brutal w-full" style="font-size:1.1rem;padding:1rem 2rem">' +
+            '前往綠界分期刷卡 &rarr;</a>';
+        } else {
+          container.innerHTML =
+            '<a href="https://line.me/R/ti/p/@futures_lab" target="_blank" rel="noopener" class="btn-brutal w-full" style="font-size:1.1rem;padding:1rem 2rem;background:#06C755;border-color:#06C755;box-shadow:4px 4px 0 #047d3a">' +
+            '加入官方 LINE 詢問其他方案 &rarr;</a>';
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

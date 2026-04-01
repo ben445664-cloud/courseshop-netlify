@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>閱讀合約｜韋大期貨課程簽約</title>
+  <meta name="description" content="閱讀韋大期貨課程服務合約全文" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/api.js"></script>
+</head>
+<body class="min-h-screen">
+
+  <!-- NAV -->
+  <nav class="sticky top-0 z-50 bg-white border-b-3 flex items-center justify-between" style="padding:1rem 1.5rem">
+    <a href="/" class="nav-brand flex items-center gap-2" style="font-size:1rem">&larr; COURSE CONTRACT</a>
+    <div class="flex gap-1 items-center flex-wrap">
+      <span class="step-indicator step-active">合約</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-future">資料</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-future">方案</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-future">簽名</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-future">付款</span>
+    </div>
+  </nav>
+
+  <main class="container py-8" style="max-width:800px">
+    <!-- Header -->
+    <div style="margin-bottom:2rem">
+      <div class="section-tag">步驟 01 / 05</div>
+      <h1 class="text-brutal-lg">
+        <span style="display:block;font-weight:400;color:#888;font-size:0.5em">閱讀</span>
+        課程合約
+      </h1>
+    </div>
+
+    <!-- Download PDF -->
+    <div style="margin-bottom:1.5rem">
+      <a href="https://d2xsxph8kpxj0f.cloudfront.net/310519663184705004/Kbu2tshQGNFjYWSEv8BpB4/contract_0ba0a7b0.pdf"
+         target="_blank" rel="noopener" class="btn-brutal-outline" style="padding:0.6rem 1.5rem;font-size:0.9rem">
+        &darr; 下載 PDF
+      </a>
+    </div>
+
+    <!-- Contract images -->
+    <div class="card-brutal" style="padding:0;overflow:hidden">
+      <img src="https://d2xsxph8kpxj0f.cloudfront.net/310519663184705004/Kbu2tshQGNFjYWSEv8BpB4/page-1_84fbf90b.png" alt="合約第1頁" loading="lazy" style="border-bottom:1px solid #ddd" />
+      <img src="https://d2xsxph8kpxj0f.cloudfront.net/310519663184705004/Kbu2tshQGNFjYWSEv8BpB4/page-2_eb3a3839.png" alt="合約第2頁" loading="lazy" style="border-bottom:1px solid #ddd" />
+      <img src="https://d2xsxph8kpxj0f.cloudfront.net/310519663184705004/Kbu2tshQGNFjYWSEv8BpB4/page-3_fd981e7f.png" alt="合約第3頁" loading="lazy" style="border-bottom:1px solid #ddd" />
+      <img src="https://d2xsxph8kpxj0f.cloudfront.net/310519663184705004/Kbu2tshQGNFjYWSEv8BpB4/page-4_65771077.png" alt="合約第4頁" loading="lazy" style="border-bottom:1px solid #ddd" />
+      <img src="https://d2xsxph8kpxj0f.cloudfront.net/310519663184705004/Kbu2tshQGNFjYWSEv8BpB4/page-5_9d35a20e.png" alt="合約第5頁" loading="lazy" style="border-bottom:1px solid #ddd" />
+      <img id="lastPage" src="https://d2xsxph8kpxj0f.cloudfront.net/310519663184705004/Kbu2tshQGNFjYWSEv8BpB4/page-6_99879486.png" alt="合約第6頁" loading="lazy" />
+    </div>
+
+    <div style="text-align:center;margin:1rem 0;font-size:0.8rem;color:#888;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:0.1em;text-transform:uppercase">
+      共 6 頁
+    </div>
+
+    <!-- Scroll warning -->
+    <div id="scrollWarning" style="background:#fff3cd;border:2px solid #f59e0b;padding:0.75rem 1rem;font-size:0.875rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem">
+      &darr; 請捲動至合約最後一頁才能勾選同意
+    </div>
+
+    <!-- Agree checkbox -->
+    <div style="margin-bottom:1.5rem">
+      <label style="display:flex;align-items:flex-start;gap:0.75rem;cursor:pointer">
+        <input type="checkbox" id="agreeCheck" disabled
+               style="width:1.25rem;height:1.25rem;border:3px solid black;appearance:none;-webkit-appearance:none;cursor:pointer;flex-shrink:0;margin-top:0.15rem;position:relative;background:white;accent-color:black" />
+        <span style="font-size:0.9rem;line-height:1.6">
+          我已完整閱讀並理解上述合約內容，自願簽署本合約
+        </span>
+      </label>
+    </div>
+
+    <!-- Continue button -->
+    <button id="continueBtn" class="btn-brutal w-full" disabled style="font-size:1.1rem;padding:1rem 2rem">
+      同意並繼續 &rarr;
+    </button>
+  </main>
+
+  <script>
+    (function() {
+      const lastPage = document.getElementById('lastPage');
+      const scrollWarning = document.getElementById('scrollWarning');
+      const agreeCheck = document.getElementById('agreeCheck');
+      const continueBtn = document.getElementById('continueBtn');
+      let hasScrolledToBottom = false;
+
+      // IntersectionObserver to detect when last image is visible
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting && !hasScrolledToBottom) {
+            hasScrolledToBottom = true;
+            scrollWarning.style.display = 'none';
+            agreeCheck.disabled = false;
+            agreeCheck.style.cursor = 'pointer';
+          }
+        });
+      }, { threshold: 0.5 });
+
+      observer.observe(lastPage);
+
+      // Checkbox styling
+      agreeCheck.addEventListener('change', function() {
+        if (this.checked) {
+          this.style.background = 'black';
+          continueBtn.disabled = false;
+        } else {
+          this.style.background = 'white';
+          continueBtn.disabled = true;
+        }
+      });
+
+      // Continue
+      continueBtn.addEventListener('click', function() {
+        if (!agreeCheck.checked) return;
+        sessionStorage.setItem('contractRead', 'true');
+        window.location.href = '/student-info.html';
+      });
+    })();
+  </script>
+</body>
+</html>

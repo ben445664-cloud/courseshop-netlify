@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>管理後台｜韋大期貨</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .login-wrapper { min-height: 100vh; display: flex; flex-direction: column; }
+    .login-header { background: black; color: white; padding: 1rem 2rem; }
+    .login-header h1 { font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: 1.4rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .login-body { flex: 1; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+    .login-card { width: 100%; max-width: 420px; }
+    .login-card h2 { font-size: 2rem; margin-bottom: 0.25rem; }
+    .login-card h3 { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 1.1rem; letter-spacing: 0.05em; text-transform: uppercase; color: #555; margin-bottom: 1rem; }
+    .login-card p { font-size: 0.9rem; color: #666; margin-bottom: 2rem; line-height: 1.6; }
+    .login-error { color: #dc2626; font-size: 0.85rem; margin-top: 0.5rem; display: none; }
+    .back-link { display: block; text-align: center; margin-top: 1.5rem; font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase; color: #666; }
+    .back-link:hover { color: black; }
+
+    .admin-wrapper { min-height: 100vh; display: flex; flex-direction: column; }
+    .admin-topbar { background: black; color: white; padding: 0.75rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+    .admin-topbar h1 { font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: 1.3rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .admin-topbar-right { display: flex; align-items: center; gap: 1rem; }
+    .admin-topbar-right span { font-size: 0.85rem; opacity: 0.8; }
+    .admin-topbar-right a { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: white; opacity: 0.7; }
+    .admin-topbar-right a:hover { opacity: 1; }
+    .admin-topbar-right button { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; background: white; color: black; border: none; padding: 0.35rem 0.75rem; cursor: pointer; }
+    .admin-body { display: flex; flex: 1; }
+    .admin-content { flex: 1; padding: 2rem; overflow: auto; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-bottom: 2rem; }
+    .stat-card { text-align: center; }
+    .stat-card .stat-value { font-family: "Bebas Neue", sans-serif; font-size: 3rem; line-height: 1; }
+    .stat-card .stat-label { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #666; margin-top: 0.25rem; }
+
+    .quick-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 2rem; }
+    .quick-link { display: flex; align-items: center; gap: 0.75rem; font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase; }
+    .quick-link:hover { background: #f5f5f5; }
+
+    @media (max-width: 768px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .quick-links { grid-template-columns: 1fr; }
+      .admin-body { flex-direction: column; }
+      .admin-sidebar { width: 100%; border-right: none; border-bottom: 3px solid black; display: flex; overflow-x: auto; }
+      .admin-sidebar-link { white-space: nowrap; border-left: none !important; border-bottom: 3px solid transparent; }
+      .admin-sidebar-link.active { border-bottom-color: white; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Screen -->
+  <div id="login-screen" class="login-wrapper">
+    <div class="login-header">
+      <h1>Admin Panel</h1>
+    </div>
+    <div class="login-body">
+      <div class="login-card card-brutal">
+        <h2>管理員專區</h2>
+        <h3>管理員登入</h3>
+        <p>此區域僅限管理員使用。請以管理員身分登入以繼續。</p>
+        <div class="space-y-4">
+          <div>
+            <label class="label-brutal" for="admin-password">管理員密碼</label>
+            <input type="password" id="admin-password" class="input-brutal" placeholder="請輸入管理員密碼" />
+            <div id="login-error" class="login-error"></div>
+          </div>
+          <button id="login-btn" class="btn-brutal w-full" onclick="handleLogin()">登入</button>
+        </div>
+        <a href="/" class="back-link">← 返回首頁</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard Screen -->
+  <div id="dashboard-screen" class="admin-wrapper hidden">
+    <div class="admin-topbar">
+      <h1>Admin Panel</h1>
+      <div class="admin-topbar-right">
+        <span id="admin-name"></span>
+        <a href="/">前台</a>
+        <button onclick="adminLogout()">登出</button>
+      </div>
+    </div>
+    <div class="admin-body">
+      <nav class="admin-sidebar">
+        <a href="/admin/" class="admin-sidebar-link active">總覽</a>
+        <a href="/admin/orders.html" class="admin-sidebar-link">訂單管理</a>
+        <a href="/admin/contracts.html" class="admin-sidebar-link">合約管理</a>
+        <a href="/admin/plans.html" class="admin-sidebar-link">課程方案</a>
+      </nav>
+      <main class="admin-content">
+        <h2 class="text-brutal-md mb-6">總覽</h2>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+          <div class="stat-card card-brutal-sm">
+            <div class="stat-value" id="stat-total">-</div>
+            <div class="stat-label">總訂單數</div>
+          </div>
+          <div class="stat-card card-brutal-sm">
+            <div class="stat-value" id="stat-paid">-</div>
+            <div class="stat-label">已付款</div>
+          </div>
+          <div class="stat-card card-brutal-sm">
+            <div class="stat-value" id="stat-pending">-</div>
+            <div class="stat-label">待處理</div>
+          </div>
+          <div class="stat-card card-brutal-sm">
+            <div class="stat-value" id="stat-revenue">-</div>
+            <div class="stat-label">總收入</div>
+          </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="quick-links">
+          <a href="/admin/orders.html" class="quick-link card-brutal-sm">
+            <span>→</span> 訂單管理
+          </a>
+          <a href="/admin/contracts.html" class="quick-link card-brutal-sm">
+            <span>→</span> 合約管理
+          </a>
+          <a href="/admin/plans.html" class="quick-link card-brutal-sm">
+            <span>→</span> 課程方案
+          </a>
+        </div>
+
+        <!-- Recent Orders -->
+        <div class="card-brutal">
+          <h3 class="text-brutal-md mb-4">最近訂單</h3>
+          <div class="overflow-auto">
+            <table>
+              <thead>
+                <tr style="border-bottom: 3px solid black;">
+                  <th>訂單編號</th>
+                  <th>學生</th>
+                  <th>方案</th>
+                  <th>金額</th>
+                  <th>狀態</th>
+                </tr>
+              </thead>
+              <tbody id="recent-orders"></tbody>
+            </table>
+          </div>
+          <div id="no-orders" class="hidden" style="text-align:center;padding:2rem;color:#999;">
+            尚無訂單資料
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const statusMap = {
+      pending_signature: { text: '待簽名', class: 'badge-pending-signature' },
+      pending_payment: { text: '待付款', class: 'badge-pending-payment' },
+      payment_processing: { text: '付款中', class: 'badge-payment-processing' },
+      paid: { text: '已付款', class: 'badge-paid' },
+      cancelled: { text: '已取消', class: 'badge-cancelled' },
+      refunded: { text: '已退款', class: 'badge-refunded' },
+    };
+
+    function getStatusBadge(status) {
+      const s = statusMap[status] || { text: status, class: '' };
+      return `<span class="badge ${s.class}">${s.text}</span>`;
+    }
+
+    function parseJwt(token) {
+      try {
+        const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        return JSON.parse(atob(base64));
+      } catch { return {}; }
+    }
+
+    async function handleLogin() {
+      const password = document.getElementById('admin-password').value.trim();
+      const errorEl = document.getElementById('login-error');
+      errorEl.style.display = 'none';
+
+      if (!password) {
+        errorEl.textContent = '請輸入密碼';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      const btn = document.getElementById('login-btn');
+      btn.disabled = true;
+      btn.textContent = '登入中...';
+
+      try {
+        const data = await apiPost('admin-login', { password });
+        localStorage.setItem('admin_token', data.token);
+        showDashboard();
+      } catch (err) {
+        errorEl.textContent = err.message || '登入失敗，請確認密碼';
+        errorEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '登入';
+      }
+    }
+
+    // Enter key to login
+    document.getElementById('admin-password').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleLogin();
+    });
+
+    function showDashboard() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('dashboard-screen').classList.remove('hidden');
+
+      // Parse JWT for user name
+      const token = localStorage.getItem('admin_token');
+      const payload = parseJwt(token);
+      document.getElementById('admin-name').textContent = payload.name || 'Admin';
+
+      loadDashboardData();
+    }
+
+    async function loadDashboardData() {
+      try {
+        const data = await apiGet('admin-orders');
+        const orders = Array.isArray(data) ? data : (data.orders || []);
+
+        // Calculate stats
+        const total = orders.length;
+        const paid = orders.filter(o => o.status === 'paid').length;
+        const pending = orders.filter(o => ['pending_signature', 'pending_payment', 'payment_processing'].includes(o.status)).length;
+        const revenue = orders.filter(o => o.status === 'paid').reduce((sum, o) => sum + (o.amount || 0), 0);
+
+        document.getElementById('stat-total').textContent = total;
+        document.getElementById('stat-paid').textContent = paid;
+        document.getElementById('stat-pending').textContent = pending;
+        document.getElementById('stat-revenue').textContent = `NT$${revenue.toLocaleString()}`;
+
+        // Recent orders (top 5)
+        const recent = orders.slice(0, 5);
+        const tbody = document.getElementById('recent-orders');
+
+        if (recent.length === 0) {
+          document.getElementById('no-orders').classList.remove('hidden');
+          return;
+        }
+
+        tbody.innerHTML = recent.map(o => `
+          <tr style="border-bottom: 1px solid #eee;">
+            <td style="font-family:'Space Grotesk';font-weight:600;font-size:0.85rem;">${o.order_no || o.id?.slice(0, 8) || '-'}</td>
+            <td>${o.student_name || '-'}</td>
+            <td>${o.plan_name || '-'}</td>
+            <td style="font-weight:600;">NT$${(o.amount || 0).toLocaleString()}</td>
+            <td>${getStatusBadge(o.status)}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        showToast('載入資料失敗: ' + err.message, 'error');
+      }
+    }
+
+    // Init
+    if (isAdminLoggedIn()) {
+      showDashboard();
+    } else {
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>

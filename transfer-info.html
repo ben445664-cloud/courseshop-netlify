@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>匯款資訊｜韋大期貨課程簽約</title>
+  <meta name="description" content="銀行轉帳匯款資訊" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/api.js"></script>
+</head>
+<body class="min-h-screen">
+
+  <!-- NAV -->
+  <nav class="sticky top-0 z-50 bg-white border-b-3 flex items-center justify-between" style="padding:1rem 1.5rem">
+    <a href="/" class="nav-brand flex items-center gap-2" style="font-size:1rem">&larr; COURSE CONTRACT</a>
+    <div class="flex gap-1 items-center flex-wrap">
+      <span class="step-indicator step-done">合約</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-done">資料</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-done">方案</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-done">簽名</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-active">完成</span>
+    </div>
+  </nav>
+
+  <main class="container py-8" style="max-width:600px">
+    <!-- Header -->
+    <div style="margin-bottom:1.5rem">
+      <div class="section-tag">步驟 05 / 05</div>
+      <h1 class="text-brutal-lg">
+        <span style="display:block;font-weight:400;color:#888;font-size:0.5em">匯款</span>
+        資訊
+      </h1>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading" class="flex items-center justify-center gap-3 py-12" style="color:#888;font-weight:700">
+      <div style="width:1rem;height:1rem;border:3px solid #ddd;border-top-color:black;border-radius:50%;animation:spin 0.6s linear infinite"></div>
+      載入中...
+    </div>
+    <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+
+    <div id="content" style="display:none">
+      <!-- Order info -->
+      <div class="card-brutal-sm mb-6">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:#888;margin-bottom:0.5rem">訂單資訊</div>
+        <div class="flex gap-6 flex-wrap">
+          <div>
+            <div style="font-size:0.7rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.1em">訂單編號</div>
+            <div id="orderNo" style="font-weight:700;font-family:'SF Mono','Fira Code',monospace"></div>
+          </div>
+          <div>
+            <div style="font-size:0.7rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.1em">金額</div>
+            <div id="orderAmount" style="font-weight:700;font-family:'SF Mono','Fira Code',monospace"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bank info card -->
+      <div style="background:black;color:white;border:3px solid black;padding:2rem;box-shadow:6px 6px 0px black;margin-bottom:1.5rem">
+        <div style="font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:0.8rem;letter-spacing:0.15em;text-transform:uppercase;color:#888;margin-bottom:1.25rem;border-bottom:1px solid #444;padding-bottom:0.75rem">匯款帳戶</div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 0;border-bottom:1px solid #333">
+            <div>
+              <div style="font-size:0.8rem;color:#888;text-transform:uppercase;letter-spacing:0.05em">銀行代碼</div>
+              <div style="font-size:1.1rem;font-weight:700;font-family:'SF Mono','Fira Code',monospace;margin-top:0.15rem">007（第一銀行）</div>
+            </div>
+            <button onclick="copyText('007')" style="background:transparent;color:#888;border:none;cursor:pointer;font-size:0.75rem;padding:0.25rem 0.5rem">複製</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:0.75rem 0;border-bottom:1px solid #333">
+            <div>
+              <div style="font-size:0.8rem;color:#888;text-transform:uppercase;letter-spacing:0.05em">帳號</div>
+              <div style="font-size:1.1rem;font-weight:700;font-family:'SF Mono','Fira Code',monospace;margin-top:0.15rem">31310072595</div>
+            </div>
+            <button onclick="copyText('31310072595')" style="background:transparent;color:#888;border:none;cursor:pointer;font-size:0.75rem;padding:0.25rem 0.5rem">複製</button>
+          </div>
+          <div style="padding:0.75rem 0">
+            <div style="font-size:0.8rem;color:#888;text-transform:uppercase;letter-spacing:0.05em">戶名</div>
+            <div style="font-size:1.1rem;font-weight:700;margin-top:0.15rem">玩新教育有限公司</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notice -->
+      <div style="border:2px solid #f59e0b;background:#fff3cd;color:black;padding:1.25rem;font-size:0.875rem;font-weight:600;margin-bottom:1.5rem">
+        <strong style="display:block;margin-bottom:0.25rem">匯款注意事項</strong>
+        至少先轉帳 NT$ 5,000 保留名額，三日內匯款剩餘金額。
+      </div>
+
+      <!-- Last 5 digits input -->
+      <div class="mb-6">
+        <label class="label-brutal" for="last5">匯款後五碼</label>
+        <p style="font-size:0.8rem;color:#888;margin-bottom:0.5rem">匯款完成後，請輸入轉帳帳號後五碼，透過 LINE 回傳給我們核對</p>
+        <input type="text" id="last5" class="input-brutal" placeholder="請輸入後五碼" maxlength="5" pattern="[0-9]{5}" />
+      </div>
+
+      <!-- LINE preview -->
+      <div style="border:3px solid black;padding:1rem;background:#f5f5f5;margin-bottom:1.5rem;font-size:0.875rem;color:#555;font-family:'SF Mono','Fira Code',monospace" id="linePreview">
+        匯款後五碼：_____
+      </div>
+
+      <!-- LINE button -->
+      <a id="lineBtn" href="https://line.me/R/ti/p/@futures_lab" target="_blank" rel="noopener"
+         class="btn-brutal w-full" style="font-size:1.1rem;padding:1rem 2rem;background:#06C755;border-color:#06C755;box-shadow:4px 4px 0 #047d3a">
+        前往官方 LINE 回傳後五碼
+      </a>
+    </div>
+
+    <!-- Error -->
+    <div id="errorBox" class="hidden" style="border:2px solid #dc2626;background:#fef2f2;padding:1rem;font-size:0.9rem;font-weight:700;color:#dc2626;margin-top:1rem"></div>
+  </main>
+
+  <script>
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(function() {
+        showToast('已複製：' + text);
+      }).catch(function() {
+        showToast('複製失敗', 'error');
+      });
+    }
+
+    (function() {
+      var params = new URLSearchParams(window.location.search);
+      var orderNo = params.get('orderNo');
+
+      var last5Input = document.getElementById('last5');
+      var linePreview = document.getElementById('linePreview');
+
+      last5Input.addEventListener('input', function() {
+        var val = this.value.replace(/[^0-9]/g, '').slice(0, 5);
+        this.value = val;
+        if (val) {
+          linePreview.textContent = '匯款後五碼：' + val + (orderNo ? '（訂單：' + orderNo + '）' : '');
+        } else {
+          linePreview.textContent = '匯款後五碼：_____';
+        }
+      });
+
+      async function loadOrder() {
+        if (!orderNo) {
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('content').style.display = 'block';
+          return;
+        }
+
+        try {
+          var data = await apiGet('orders?orderNo=' + encodeURIComponent(orderNo));
+          var order = data.order || data;
+
+          document.getElementById('orderNo').textContent = orderNo;
+          document.getElementById('orderAmount').textContent = 'NT$ ' + Number(order.amount || 0).toLocaleString();
+
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('content').style.display = 'block';
+        } catch (err) {
+          document.getElementById('loading').style.display = 'none';
+          document.getElementById('content').style.display = 'block';
+          document.getElementById('orderNo').textContent = orderNo || '-';
+          document.getElementById('orderAmount').textContent = '-';
+        }
+      }
+
+      loadOrder();
+    })();
+  </script>
+</body>
+</html>

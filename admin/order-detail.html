@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>訂單詳情｜管理後台</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .admin-wrapper { min-height: 100vh; display: flex; flex-direction: column; }
+    .admin-topbar { background: black; color: white; padding: 0.75rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+    .admin-topbar h1 { font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: 1.3rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .admin-topbar-right { display: flex; align-items: center; gap: 1rem; }
+    .admin-topbar-right span { font-size: 0.85rem; opacity: 0.8; }
+    .admin-topbar-right a { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: white; opacity: 0.7; }
+    .admin-topbar-right a:hover { opacity: 1; }
+    .admin-topbar-right button { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; background: white; color: black; border: none; padding: 0.35rem 0.75rem; cursor: pointer; }
+    .admin-body { display: flex; flex: 1; }
+    .admin-content { flex: 1; padding: 2rem; overflow: auto; }
+
+    .detail-layout { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; }
+    .detail-left { display: flex; flex-direction: column; gap: 1.5rem; }
+    .detail-right { display: flex; flex-direction: column; gap: 1.5rem; }
+
+    .info-row { display: flex; border-bottom: 1px solid #eee; padding: 0.6rem 0; }
+    .info-label { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: #666; width: 140px; flex-shrink: 0; padding-top: 2px; }
+    .info-value { font-size: 0.9rem; font-weight: 500; word-break: break-all; }
+
+    .card-title { font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: 1.1rem; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 3px solid black; }
+
+    .timeline { position: relative; padding-left: 1.5rem; }
+    .timeline::before { content: ''; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; background: black; }
+    .timeline-item { position: relative; margin-bottom: 1.25rem; }
+    .timeline-item::before { content: ''; position: absolute; left: -1.5rem; top: 4px; width: 12px; height: 12px; background: black; border: 2px solid black; }
+    .timeline-action { font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-size: 0.85rem; letter-spacing: 0.05em; text-transform: uppercase; }
+    .timeline-detail { font-size: 0.85rem; color: #555; margin-top: 0.15rem; }
+    .timeline-time { font-size: 0.75rem; color: #999; margin-top: 0.15rem; }
+
+    .signature-img { max-width: 100%; border: 2px solid #eee; background: #fafafa; }
+
+    .back-link { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; color: #666; margin-bottom: 1rem; display: inline-block; }
+    .back-link:hover { color: black; }
+
+    @media (max-width: 768px) {
+      .detail-layout { grid-template-columns: 1fr; }
+      .admin-body { flex-direction: column; }
+      .admin-sidebar { width: 100%; border-right: none; border-bottom: 3px solid black; display: flex; overflow-x: auto; }
+      .admin-sidebar-link { white-space: nowrap; border-left: none !important; border-bottom: 3px solid transparent; }
+      .admin-sidebar-link.active { border-bottom-color: white; }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-wrapper">
+    <div class="admin-topbar">
+      <h1>Admin Panel</h1>
+      <div class="admin-topbar-right">
+        <span id="admin-name"></span>
+        <a href="/">前台</a>
+        <button onclick="adminLogout()">登出</button>
+      </div>
+    </div>
+    <div class="admin-body">
+      <nav class="admin-sidebar">
+        <a href="/admin/" class="admin-sidebar-link">總覽</a>
+        <a href="/admin/orders.html" class="admin-sidebar-link active">訂單管理</a>
+        <a href="/admin/contracts.html" class="admin-sidebar-link">合約管理</a>
+        <a href="/admin/plans.html" class="admin-sidebar-link">課程方案</a>
+      </nav>
+      <main class="admin-content">
+        <a href="/admin/orders.html" class="back-link">← 返回訂單列表</a>
+        <h2 class="text-brutal-md mb-6">訂單詳情</h2>
+
+        <div id="loading" style="text-align:center;padding:3rem;">
+          <span class="loading-dot" style="animation:pulse 1s infinite 0s;"></span>
+          <span class="loading-dot" style="animation:pulse 1s infinite 0.2s;margin-left:4px;"></span>
+          <span class="loading-dot" style="animation:pulse 1s infinite 0.4s;margin-left:4px;"></span>
+        </div>
+
+        <div id="detail-content" class="hidden">
+          <div class="detail-layout">
+            <!-- Left Column -->
+            <div class="detail-left">
+              <!-- Order Info -->
+              <div class="card-brutal">
+                <div class="card-title">訂單資訊</div>
+                <div id="order-info"></div>
+              </div>
+
+              <!-- Student Info -->
+              <div class="card-brutal">
+                <div class="card-title">學生資料</div>
+                <div id="student-info"></div>
+              </div>
+
+              <!-- Signature -->
+              <div class="card-brutal" id="signature-card" style="display:none;">
+                <div class="card-title">電子簽名</div>
+                <img id="signature-img" class="signature-img" alt="電子簽名" />
+              </div>
+
+              <!-- Contract PDF -->
+              <div class="card-brutal" id="pdf-card" style="display:none;">
+                <div class="card-title">合約 PDF</div>
+                <a id="pdf-link" class="btn-brutal-outline" target="_blank" style="font-size:0.85rem;padding:0.5rem 1rem;">
+                  ↓ 下載合約 PDF
+                </a>
+              </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="detail-right">
+              <div class="card-brutal">
+                <div class="card-title">操作記錄</div>
+                <div id="audit-timeline" class="timeline"></div>
+                <div id="no-audit" style="color:#999;font-size:0.85rem;">尚無操作記錄</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="error-msg" class="hidden card-brutal" style="text-align:center;padding:3rem;color:#dc2626;">
+          找不到此訂單或載入失敗
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const statusMap = {
+      pending_signature: { text: '待簽名', class: 'badge-pending-signature' },
+      pending_payment: { text: '待付款', class: 'badge-pending-payment' },
+      payment_processing: { text: '付款中', class: 'badge-payment-processing' },
+      paid: { text: '已付款', class: 'badge-paid' },
+      cancelled: { text: '已取消', class: 'badge-cancelled' },
+      refunded: { text: '已退款', class: 'badge-refunded' },
+    };
+
+    function getStatusBadge(status) {
+      const s = statusMap[status] || { text: status, class: '' };
+      return `<span class="badge ${s.class}">${s.text}</span>`;
+    }
+
+    function parseJwt(token) {
+      try {
+        const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        return JSON.parse(atob(base64));
+      } catch { return {}; }
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('zh-TW') + ' ' + d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function infoRow(label, value) {
+      return `<div class="info-row"><div class="info-label">${label}</div><div class="info-value">${value || '-'}</div></div>`;
+    }
+
+    async function loadOrderDetail() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id');
+      if (!id) {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('error-msg').classList.remove('hidden');
+        return;
+      }
+
+      try {
+        const data = await apiGet(`admin-orders?action=detail&id=${id}`);
+        const order = data.order || data;
+
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('detail-content').classList.remove('hidden');
+
+        // Order info
+        document.getElementById('order-info').innerHTML =
+          infoRow('訂單編號', order.order_no || order.id?.slice(0, 8)) +
+          infoRow('狀態', getStatusBadge(order.status)) +
+          infoRow('課程方案', order.plan_name) +
+          infoRow('金額', order.amount ? `NT$${order.amount.toLocaleString()}` : '-') +
+          infoRow('建立時間', formatDate(order.created_at)) +
+          infoRow('付款時間', formatDate(order.paid_at)) +
+          infoRow('綠界交易編號', order.ecpay_trade_no) +
+          infoRow('付款方式', order.payment_method);
+
+        // Student info
+        document.getElementById('student-info').innerHTML =
+          infoRow('姓名', order.student_name) +
+          infoRow('電子郵件', order.student_email || order.email) +
+          infoRow('手機', order.student_phone || order.phone) +
+          infoRow('身分證字號', order.student_id_number);
+
+        // Signature
+        if (order.signature_image_url) {
+          document.getElementById('signature-card').style.display = 'block';
+          document.getElementById('signature-img').src = order.signature_image_url;
+        }
+
+        // Contract PDF
+        if (order.contract_pdf_url) {
+          document.getElementById('pdf-card').style.display = 'block';
+          document.getElementById('pdf-link').href = order.contract_pdf_url;
+        }
+
+        // Audit logs
+        const logs = order.audit_logs || [];
+        const timeline = document.getElementById('audit-timeline');
+        const noAudit = document.getElementById('no-audit');
+
+        if (logs.length > 0) {
+          noAudit.style.display = 'none';
+          timeline.innerHTML = logs.map(l => `
+            <div class="timeline-item">
+              <div class="timeline-action">${l.action || '-'}</div>
+              <div class="timeline-detail">${l.detail || ''}</div>
+              <div class="timeline-time">${formatDate(l.created_at)}</div>
+            </div>
+          `).join('');
+        } else {
+          timeline.style.display = 'none';
+        }
+
+      } catch (err) {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('error-msg').classList.remove('hidden');
+        showToast('載入訂單詳情失敗: ' + err.message, 'error');
+      }
+    }
+
+    // Init
+    if (requireAdmin()) {
+      const token = localStorage.getItem('admin_token');
+      const payload = parseJwt(token);
+      document.getElementById('admin-name').textContent = payload.name || 'Admin';
+      loadOrderDetail();
+    }
+  </script>
+</body>
+</html>

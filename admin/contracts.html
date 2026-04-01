@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>合約管理｜管理後台</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .admin-wrapper { min-height: 100vh; display: flex; flex-direction: column; }
+    .admin-topbar { background: black; color: white; padding: 0.75rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+    .admin-topbar h1 { font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: 1.3rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .admin-topbar-right { display: flex; align-items: center; gap: 1rem; }
+    .admin-topbar-right span { font-size: 0.85rem; opacity: 0.8; }
+    .admin-topbar-right a { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: white; opacity: 0.7; }
+    .admin-topbar-right a:hover { opacity: 1; }
+    .admin-topbar-right button { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; background: white; color: black; border: none; padding: 0.35rem 0.75rem; cursor: pointer; }
+    .admin-body { display: flex; flex: 1; }
+    .admin-content { flex: 1; padding: 2rem; overflow: auto; }
+
+    .form-section { margin-bottom: 2rem; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-full { grid-column: 1 / -1; }
+    .form-actions { display: flex; gap: 0.75rem; margin-top: 1rem; }
+
+    .contract-item { margin-bottom: 1.5rem; }
+    .contract-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .contract-title { font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: 1.2rem; letter-spacing: 0.05em; text-transform: uppercase; }
+    .contract-meta { font-size: 0.8rem; color: #666; margin-bottom: 0.5rem; }
+    .contract-preview { font-size: 0.85rem; color: #555; line-height: 1.6; white-space: pre-wrap; max-height: 120px; overflow: hidden; }
+
+    .badge-active { background: black; color: white; font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.15rem 0.5rem; border: 1px solid black; }
+    .badge-inactive { background: #e2e3e5; color: #383d41; font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.15rem 0.5rem; border: 1px solid #ccc; }
+
+    .btn-sm {
+      font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.75rem;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 0.3rem 0.6rem; border: 2px solid black; cursor: pointer; transition: all 0.1s;
+      background: white; color: black;
+    }
+    .btn-sm:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0px black; }
+    .btn-activate { background: #16a34a; color: white; border-color: #16a34a; }
+    .btn-activate:hover { box-shadow: 2px 2px 0px #16a34a; }
+
+    .ops-group { display: flex; gap: 0.4rem; }
+
+    @media (max-width: 768px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .admin-body { flex-direction: column; }
+      .admin-sidebar { width: 100%; border-right: none; border-bottom: 3px solid black; display: flex; overflow-x: auto; }
+      .admin-sidebar-link { white-space: nowrap; border-left: none !important; border-bottom: 3px solid transparent; }
+      .admin-sidebar-link.active { border-bottom-color: white; }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-wrapper">
+    <div class="admin-topbar">
+      <h1>Admin Panel</h1>
+      <div class="admin-topbar-right">
+        <span id="admin-name"></span>
+        <a href="/">前台</a>
+        <button onclick="adminLogout()">登出</button>
+      </div>
+    </div>
+    <div class="admin-body">
+      <nav class="admin-sidebar">
+        <a href="/admin/" class="admin-sidebar-link">總覽</a>
+        <a href="/admin/orders.html" class="admin-sidebar-link">訂單管理</a>
+        <a href="/admin/contracts.html" class="admin-sidebar-link active">合約管理</a>
+        <a href="/admin/plans.html" class="admin-sidebar-link">課程方案</a>
+      </nav>
+      <main class="admin-content">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-brutal-md">合約管理</h2>
+          <button class="btn-brutal" onclick="toggleForm()" id="toggle-form-btn">+ 新增合約</button>
+        </div>
+
+        <!-- Contract Form -->
+        <div id="contract-form" class="card-brutal form-section hidden">
+          <h3 style="font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:1rem;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:1rem;" id="form-title">新增合約</h3>
+          <input type="hidden" id="edit-id" />
+          <div class="form-grid">
+            <div>
+              <label class="label-brutal" for="contract-title">合約標題 *</label>
+              <input type="text" id="contract-title" class="input-brutal" placeholder="例：課程服務合約" />
+            </div>
+            <div>
+              <label class="label-brutal" for="contract-version">版本號</label>
+              <input type="text" id="contract-version" class="input-brutal" placeholder="例：v1.0" />
+            </div>
+            <div class="form-full">
+              <label class="label-brutal" for="contract-content">合約內容 *</label>
+              <textarea id="contract-content" class="input-brutal" rows="20" placeholder="請輸入合約內容..."></textarea>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn-brutal" onclick="submitContract()" id="submit-btn">儲存</button>
+            <button class="btn-brutal-outline" onclick="cancelEdit()">取消</button>
+          </div>
+        </div>
+
+        <!-- Contracts List -->
+        <div id="contracts-list"></div>
+
+        <div id="loading" style="text-align:center;padding:3rem;">
+          <span class="loading-dot" style="animation:pulse 1s infinite 0s;"></span>
+          <span class="loading-dot" style="animation:pulse 1s infinite 0.2s;margin-left:4px;"></span>
+          <span class="loading-dot" style="animation:pulse 1s infinite 0.4s;margin-left:4px;"></span>
+        </div>
+
+        <div id="no-contracts" class="hidden card-brutal" style="text-align:center;padding:3rem;color:#999;">
+          尚無合約，請點擊上方按鈕新增
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    function parseJwt(token) {
+      try {
+        const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        return JSON.parse(atob(base64));
+      } catch { return {}; }
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr);
+      return d.toLocaleDateString('zh-TW') + ' ' + d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    let contracts = [];
+
+    function toggleForm() {
+      const form = document.getElementById('contract-form');
+      if (form.classList.contains('hidden')) {
+        clearForm();
+        form.classList.remove('hidden');
+        document.getElementById('toggle-form-btn').textContent = '− 收起表單';
+      } else {
+        form.classList.add('hidden');
+        document.getElementById('toggle-form-btn').textContent = '+ 新增合約';
+      }
+    }
+
+    function clearForm() {
+      document.getElementById('edit-id').value = '';
+      document.getElementById('contract-title').value = '';
+      document.getElementById('contract-version').value = '';
+      document.getElementById('contract-content').value = '';
+      document.getElementById('form-title').textContent = '新增合約';
+    }
+
+    function cancelEdit() {
+      document.getElementById('contract-form').classList.add('hidden');
+      document.getElementById('toggle-form-btn').textContent = '+ 新增合約';
+      clearForm();
+    }
+
+    function editContract(id) {
+      const c = contracts.find(x => x.id === id);
+      if (!c) return;
+
+      document.getElementById('edit-id').value = c.id;
+      document.getElementById('contract-title').value = c.title || '';
+      document.getElementById('contract-version').value = c.version || '';
+      document.getElementById('contract-content').value = c.content || '';
+      document.getElementById('form-title').textContent = '編輯合約';
+
+      document.getElementById('contract-form').classList.remove('hidden');
+      document.getElementById('toggle-form-btn').textContent = '− 收起表單';
+      document.getElementById('contract-form').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function submitContract() {
+      const editId = document.getElementById('edit-id').value;
+      const title = document.getElementById('contract-title').value.trim();
+      const version = document.getElementById('contract-version').value.trim();
+      const content = document.getElementById('contract-content').value.trim();
+
+      if (!title || !content) {
+        showToast('請填寫合約標題和內容', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('submit-btn');
+      btn.disabled = true;
+      btn.textContent = '儲存中...';
+
+      try {
+        if (editId) {
+          await apiPut('admin-contracts', { id: editId, title, version, content });
+          showToast('合約已更新');
+        } else {
+          await apiPost('admin-contracts', { title, version, content });
+          showToast('合約已新增');
+        }
+        cancelEdit();
+        loadContracts();
+      } catch (err) {
+        showToast('儲存失敗: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存';
+      }
+    }
+
+    async function activateContract(id) {
+      try {
+        await apiPost('admin-contracts', { action: 'activate', id });
+        showToast('合約已設為啟用');
+        loadContracts();
+      } catch (err) {
+        showToast('操作失敗: ' + err.message, 'error');
+      }
+    }
+
+    function renderContracts() {
+      const list = document.getElementById('contracts-list');
+      const noContracts = document.getElementById('no-contracts');
+
+      if (contracts.length === 0) {
+        list.innerHTML = '';
+        noContracts.classList.remove('hidden');
+        return;
+      }
+
+      noContracts.classList.add('hidden');
+      list.innerHTML = contracts.map(c => `
+        <div class="card-brutal contract-item">
+          <div class="contract-header">
+            <div class="flex items-center gap-3">
+              <span class="contract-title">${c.title || '未命名合約'}</span>
+              ${c.is_active ? '<span class="badge-active">啟用中</span>' : '<span class="badge-inactive">未啟用</span>'}
+            </div>
+            <div class="ops-group">
+              <button class="btn-sm" onclick="editContract('${c.id}')">編輯</button>
+              ${!c.is_active ? `<button class="btn-sm btn-activate" onclick="activateContract('${c.id}')">設為啟用</button>` : ''}
+            </div>
+          </div>
+          <div class="contract-meta">
+            版本: ${c.version || '-'} ｜ 更新時間: ${formatDate(c.updated_at || c.created_at)}
+          </div>
+          <div class="contract-preview">${(c.content || '').slice(0, 300)}${(c.content || '').length > 300 ? '...' : ''}</div>
+        </div>
+      `).join('');
+    }
+
+    async function loadContracts() {
+      try {
+        const data = await apiGet('admin-contracts');
+        contracts = Array.isArray(data) ? data : (data.contracts || []);
+        document.getElementById('loading').classList.add('hidden');
+        renderContracts();
+      } catch (err) {
+        document.getElementById('loading').classList.add('hidden');
+        showToast('載入合約失敗: ' + err.message, 'error');
+      }
+    }
+
+    // Init
+    if (requireAdmin()) {
+      const token = localStorage.getItem('admin_token');
+      const payload = parseJwt(token);
+      document.getElementById('admin-name').textContent = payload.name || 'Admin';
+      loadContracts();
+    }
+  </script>
+</body>
+</html>

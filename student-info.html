@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>填寫資料｜韋大期貨課程簽約</title>
+  <meta name="description" content="填寫學員基本資料" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/api.js"></script>
+</head>
+<body class="min-h-screen">
+
+  <!-- NAV -->
+  <nav class="sticky top-0 z-50 bg-white border-b-3 flex items-center justify-between" style="padding:1rem 1.5rem">
+    <a href="/" class="nav-brand flex items-center gap-2" style="font-size:1rem">&larr; COURSE CONTRACT</a>
+    <div class="flex gap-1 items-center flex-wrap">
+      <span class="step-indicator step-done">合約</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-active">資料</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-future">方案</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-future">簽名</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-future">付款</span>
+    </div>
+  </nav>
+
+  <main class="container py-8" style="max-width:560px">
+    <!-- Header -->
+    <div style="margin-bottom:2rem">
+      <div class="section-tag">步驟 02 / 05</div>
+      <h1 class="text-brutal-lg">
+        <span style="display:block;font-weight:400;color:#888;font-size:0.5em">填寫</span>
+        學員資料
+      </h1>
+    </div>
+
+    <!-- Form -->
+    <form id="studentForm" novalidate>
+      <div class="mb-6">
+        <label class="label-brutal" for="name">姓名 *</label>
+        <input type="text" id="name" class="input-brutal" placeholder="請輸入真實姓名" maxlength="50" required />
+        <div id="nameError" class="hidden" style="color:#dc2626;font-size:0.75rem;font-weight:700;margin-top:0.25rem"></div>
+      </div>
+
+      <div class="mb-6">
+        <label class="label-brutal" for="phone">手機號碼 *</label>
+        <input type="tel" id="phone" class="input-brutal" placeholder="09xxxxxxxx" maxlength="10" required />
+        <div id="phoneError" class="hidden" style="color:#dc2626;font-size:0.75rem;font-weight:700;margin-top:0.25rem"></div>
+      </div>
+
+      <div class="mb-8">
+        <label class="label-brutal" for="email">電子郵件 *</label>
+        <input type="email" id="email" class="input-brutal" placeholder="example@email.com" required />
+        <div id="emailError" class="hidden" style="color:#dc2626;font-size:0.75rem;font-weight:700;margin-top:0.25rem"></div>
+      </div>
+
+      <button type="submit" class="btn-brutal w-full" style="font-size:1.1rem;padding:1rem 2rem">
+        繼續選擇方案 &rarr;
+      </button>
+    </form>
+
+    <!-- Back -->
+    <div style="text-align:center;margin-top:1.5rem">
+      <a href="/contract.html" style="font-size:0.875rem;color:#888;text-decoration:underline">&larr; 返回合約</a>
+    </div>
+
+    <!-- Privacy -->
+    <div style="text-align:center;margin-top:2rem;font-size:0.75rem;color:#aaa">
+      提交即表示您同意我們的 <a href="/privacy.html" style="text-decoration:underline;color:#888">隱私權政策</a>
+    </div>
+  </main>
+
+  <script>
+    (function() {
+      // Guard: must have read contract
+      if (!sessionStorage.getItem('contractRead')) {
+        window.location.href = '/contract.html';
+        return;
+      }
+
+      // Pre-fill if data exists
+      const saved = sessionStorage.getItem('studentInfo');
+      if (saved) {
+        try {
+          const info = JSON.parse(saved);
+          document.getElementById('name').value = info.name || '';
+          document.getElementById('phone').value = info.phone || '';
+          document.getElementById('email').value = info.email || '';
+        } catch(e) {}
+      }
+
+      const form = document.getElementById('studentForm');
+
+      function showError(id, msg) {
+        const el = document.getElementById(id);
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+      function clearErrors() {
+        ['nameError','phoneError','emailError'].forEach(id => {
+          const el = document.getElementById(id);
+          el.textContent = '';
+          el.classList.add('hidden');
+        });
+      }
+
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        clearErrors();
+
+        const name = document.getElementById('name').value.trim();
+        const phone = document.getElementById('phone').value.trim();
+        const email = document.getElementById('email').value.trim();
+        let valid = true;
+
+        if (!name || name.length > 50) {
+          showError('nameError', '請輸入姓名（最多 50 字）');
+          valid = false;
+        }
+
+        if (!/^09\d{8}$/.test(phone)) {
+          showError('phoneError', '請輸入有效的手機號碼（09 開頭，共 10 碼）');
+          valid = false;
+        }
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showError('emailError', '請輸入有效的電子郵件地址');
+          valid = false;
+        }
+
+        if (!valid) return;
+
+        sessionStorage.setItem('studentInfo', JSON.stringify({ name, phone, email }));
+        window.location.href = '/plans.html';
+      });
+    })();
+  </script>
+</body>
+</html>

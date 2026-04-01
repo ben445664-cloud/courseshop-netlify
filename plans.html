@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>選擇方案｜韋大期貨課程簽約</title>
+  <meta name="description" content="選擇適合的課程方案" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/api.js"></script>
+</head>
+<body class="min-h-screen">
+
+  <!-- NAV -->
+  <nav class="sticky top-0 z-50 bg-white border-b-3 flex items-center justify-between" style="padding:1rem 1.5rem">
+    <a href="/" class="nav-brand flex items-center gap-2" style="font-size:1rem">&larr; COURSE CONTRACT</a>
+    <div class="flex gap-1 items-center flex-wrap">
+      <span class="step-indicator step-done">合約</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-done">資料</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-active">方案</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-future">簽名</span>
+      <span class="step-arrow">&rsaquo;</span>
+      <span class="step-indicator step-future">付款</span>
+    </div>
+  </nav>
+
+  <main class="container py-8" style="max-width:700px">
+    <!-- Header -->
+    <div style="margin-bottom:1.5rem">
+      <div class="section-tag">步驟 03 / 05</div>
+      <h1 class="text-brutal-lg">
+        <span style="display:block;font-weight:400;color:#888;font-size:0.5em">選擇</span>
+        付款方案
+      </h1>
+    </div>
+
+    <!-- Student info summary -->
+    <div id="infoSummary" class="card-brutal-sm mb-8" style="display:none">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:0.7rem;letter-spacing:0.12em;text-transform:uppercase;color:#888;margin-bottom:0.5rem">簽約人資料</div>
+      <div class="flex gap-6 flex-wrap">
+        <div>
+          <div style="font-size:0.7rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.1em">姓名</div>
+          <div id="summaryName" style="font-weight:700"></div>
+        </div>
+        <div>
+          <div style="font-size:0.7rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.1em">手機</div>
+          <div id="summaryPhone" style="font-weight:700"></div>
+        </div>
+        <div>
+          <div style="font-size:0.7rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.1em">信箱</div>
+          <div id="summaryEmail" style="font-weight:700"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading" class="flex items-center justify-center gap-3 py-12" style="color:#888;font-weight:700">
+      <div style="width:1rem;height:1rem;border:3px solid #ddd;border-top-color:black;border-radius:50%;animation:spin 0.6s linear infinite"></div>
+      載入方案中...
+    </div>
+    <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+
+    <!-- Plans container -->
+    <div id="plansContainer" class="space-y-4" style="display:none"></div>
+
+    <!-- Error -->
+    <div id="errorBox" class="hidden" style="border:2px solid #dc2626;background:#fef2f2;padding:1rem;font-size:0.9rem;font-weight:700;color:#dc2626;margin-top:1rem"></div>
+
+    <!-- Continue -->
+    <button id="continueBtn" class="btn-brutal w-full mt-6" disabled style="font-size:1.1rem;padding:1rem 2rem;display:none">
+      繼續簽名 &rarr;
+    </button>
+
+    <!-- Back -->
+    <div style="text-align:center;margin-top:1.5rem">
+      <a href="/student-info.html" style="font-size:0.875rem;color:#888;text-decoration:underline">&larr; 返回填寫資料</a>
+    </div>
+  </main>
+
+  <script>
+    (function() {
+      // Guards
+      var studentInfoStr = sessionStorage.getItem('studentInfo');
+      if (!studentInfoStr) {
+        window.location.href = '/student-info.html';
+        return;
+      }
+      var studentInfo = JSON.parse(studentInfoStr);
+
+      // Show student summary
+      document.getElementById('summaryName').textContent = studentInfo.name;
+      document.getElementById('summaryPhone').textContent = studentInfo.phone;
+      document.getElementById('summaryEmail').textContent = studentInfo.email;
+      document.getElementById('infoSummary').style.display = 'block';
+
+      var plansContainer = document.getElementById('plansContainer');
+      var loading = document.getElementById('loading');
+      var continueBtn = document.getElementById('continueBtn');
+      var errorBox = document.getElementById('errorBox');
+
+      var allPlans = [];
+      var selectedPlanId = null;
+      var selectedType = null;
+      var selectedAmount = 0;
+      var installmentPeriod = 3;
+      var installmentPlans = {};
+
+      function detectPlanType(name) {
+        if (/轉帳/.test(name)) return 'transfer';
+        if (/刷卡|全額/.test(name)) return 'full_card';
+        if (/分\d+期/.test(name)) return 'installment';
+        return 'other';
+      }
+
+      function typeOrder(t) {
+        var order = { transfer: 0, full_card: 1, installment: 2, other: 3 };
+        return order[t] !== undefined ? order[t] : 4;
+      }
+
+      function formatAmount(n) {
+        return 'NT$ ' + Number(n).toLocaleString();
+      }
+
+      function renderPlans(plans) {
+        plansContainer.innerHTML = '';
+        var nonInstallment = [];
+        var installments = [];
+        plans.forEach(function(p) {
+          var type = detectPlanType(p.name);
+          p._type = type;
+          if (type === 'installment') {
+            installments.push(p);
+          } else {
+            nonInstallment.push(p);
+          }
+        });
+
+        installments.forEach(function(p) {
+          var match = p.name.match(/分(\d+)期/);
+          if (match) {
+            installmentPlans[match[1]] = p;
+          }
+        });
+
+        nonInstallment.sort(function(a, b) { return typeOrder(a._type) - typeOrder(b._type); });
+
+        nonInstallment.forEach(function(p) { renderPlanCard(p, p._type); });
+
+        if (installments.length > 0) {
+          var firstPlan = installmentPlans['3'] || installmentPlans['6'] || installments[0];
+          renderInstallmentCard(firstPlan, installments);
+        }
+      }
+
+      function renderPlanCard(plan, type) {
+        var card = document.createElement('div');
+        card.className = 'card-brutal cursor-pointer';
+        card.style.transition = 'all 0.15s';
+        card.dataset.planId = plan.id;
+        card.dataset.type = type;
+
+        var typeLabels = { transfer: '銀行轉帳', full_card: '信用卡全額', other: '其他方案' };
+        var typeLabel = typeLabels[type] || type;
+
+        card.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start">' +
+            '<div>' +
+              '<div class="badge mb-2">' + typeLabel + '</div>' +
+              '<div style="font-family:\'Barlow Condensed\',sans-serif;font-weight:900;font-size:1.3rem;text-transform:uppercase;margin-bottom:0.25rem">' + plan.name + '</div>' +
+              '<div style="font-family:\'SF Mono\',\'Fira Code\',monospace;font-weight:900;font-size:1.4rem">' + formatAmount(plan.price) + '</div>' +
+              (plan.description ? '<div style="font-size:0.85rem;color:#888;margin-top:0.5rem">' + plan.description + '</div>' : '') +
+            '</div>' +
+            '<div class="plan-selected-tag" style="display:none;font-weight:900">&#10003; 已選擇</div>' +
+          '</div>' +
+          '<div class="plan-expand" style="display:none;margin-top:1.5rem;padding-top:1.5rem;border-top:2px solid #333">' +
+            '<div>' +
+              '<label style="font-size:0.75rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.25rem">付款金額</label>' +
+              '<input type="number" class="input-brutal amount-input" value="' + plan.price + '" min="0" style="font-size:1.2rem;font-weight:700;font-family:\'SF Mono\',\'Fira Code\',monospace" />' +
+            '</div>' +
+          '</div>';
+
+        card.addEventListener('click', function(e) {
+          if (e.target.closest('.amount-input')) return;
+          selectCard(card, plan.id, type, plan.price);
+        });
+
+        var amountInput = card.querySelector('.amount-input');
+        if (amountInput) {
+          amountInput.addEventListener('input', function() {
+            selectedAmount = Number(this.value) || 0;
+          });
+        }
+
+        plansContainer.appendChild(card);
+      }
+
+      function renderInstallmentCard(defaultPlan, allInstallments) {
+        var card = document.createElement('div');
+        card.className = 'card-brutal cursor-pointer';
+        card.style.transition = 'all 0.15s';
+        card.dataset.planId = defaultPlan.id;
+        card.dataset.type = 'installment';
+
+        var defaultPrice = defaultPlan.price;
+        var periodBtns = '';
+        if (installmentPlans['3']) {
+          periodBtns += '<button type="button" class="btn-brutal period-btn" data-period="3" style="padding:0.5rem 1.5rem;font-size:0.9rem">3 期</button>';
+        }
+        if (installmentPlans['6']) {
+          periodBtns += '<button type="button" class="btn-brutal-outline period-btn" data-period="6" style="padding:0.5rem 1.5rem;font-size:0.9rem">6 期</button>';
+        }
+
+        card.innerHTML =
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start">' +
+            '<div>' +
+              '<div class="badge mb-2">刷卡分期</div>' +
+              '<div style="font-family:\'Barlow Condensed\',sans-serif;font-weight:900;font-size:1.3rem;text-transform:uppercase;margin-bottom:0.25rem">刷卡分期付款</div>' +
+              '<div style="font-family:\'SF Mono\',\'Fira Code\',monospace;font-weight:900;font-size:1.4rem" id="installmentPrice">' + formatAmount(defaultPrice) + '</div>' +
+            '</div>' +
+            '<div class="plan-selected-tag" style="display:none;font-weight:900">&#10003; 已選擇</div>' +
+          '</div>' +
+          '<div class="plan-expand" style="display:none;margin-top:1.5rem;padding-top:1.5rem;border-top:2px solid #333">' +
+            '<div style="margin-bottom:1rem">' +
+              '<label style="font-size:0.75rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.5rem">分期期數</label>' +
+              '<div class="flex gap-2" id="periodSelector">' + periodBtns + '</div>' +
+            '</div>' +
+            '<div>' +
+              '<label style="font-size:0.75rem;font-weight:700;color:#aaa;text-transform:uppercase;letter-spacing:0.05em;display:block;margin-bottom:0.25rem">付款金額</label>' +
+              '<input type="number" class="input-brutal amount-input" value="' + defaultPrice + '" min="0" style="font-size:1.2rem;font-weight:700;font-family:\'SF Mono\',\'Fira Code\',monospace" />' +
+            '</div>' +
+            '<div id="perPeriodCalc" style="margin-top:0.75rem;font-size:0.9rem;color:#888;font-weight:600"></div>' +
+          '</div>';
+
+        // Mark first period btn as active
+        var firstBtn = card.querySelector('.period-btn');
+        if (firstBtn) firstBtn.className = 'btn-brutal period-btn';
+
+        card.querySelectorAll('.period-btn').forEach(function(btn) {
+          btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            card.querySelectorAll('.period-btn').forEach(function(b) {
+              b.className = 'btn-brutal-outline period-btn';
+            });
+            this.className = 'btn-brutal period-btn';
+            installmentPeriod = Number(this.dataset.period);
+            var plan = installmentPlans[installmentPeriod];
+            if (plan) {
+              card.dataset.planId = plan.id;
+              var amtInput = card.querySelector('.amount-input');
+              amtInput.value = plan.price;
+              selectedAmount = plan.price;
+              selectedPlanId = plan.id;
+              document.getElementById('installmentPrice').textContent = formatAmount(plan.price);
+              updatePerPeriod();
+            }
+          });
+        });
+
+        var amountInput = card.querySelector('.amount-input');
+        amountInput.addEventListener('input', function() {
+          selectedAmount = Number(this.value) || 0;
+          updatePerPeriod();
+        });
+
+        function updatePerPeriod() {
+          var calc = card.querySelector('#perPeriodCalc');
+          if (selectedAmount > 0) {
+            var perPeriod = Math.ceil(selectedAmount / installmentPeriod);
+            calc.textContent = '每期約 ' + formatAmount(perPeriod) + '，共 ' + installmentPeriod + ' 期';
+          } else {
+            calc.textContent = '';
+          }
+        }
+
+        card.addEventListener('click', function(e) {
+          if (e.target.closest('.amount-input') || e.target.closest('.period-btn')) return;
+          var currentPlan = installmentPlans[installmentPeriod] || defaultPlan;
+          selectCard(card, currentPlan.id, 'installment', currentPlan.price);
+          updatePerPeriod();
+        });
+
+        plansContainer.appendChild(card);
+      }
+
+      function selectCard(card, planId, type, price) {
+        plansContainer.querySelectorAll('.card-brutal').forEach(function(c) {
+          c.style.background = 'white';
+          c.style.color = 'black';
+          c.style.boxShadow = '6px 6px 0px black';
+          var tag = c.querySelector('.plan-selected-tag');
+          if (tag) tag.style.display = 'none';
+          var expand = c.querySelector('.plan-expand');
+          if (expand) expand.style.display = 'none';
+        });
+
+        card.style.background = 'black';
+        card.style.color = 'white';
+        card.style.boxShadow = '8px 8px 0px black';
+        var tag = card.querySelector('.plan-selected-tag');
+        if (tag) tag.style.display = 'block';
+        var expand = card.querySelector('.plan-expand');
+        if (expand) expand.style.display = 'block';
+
+        selectedPlanId = planId;
+        selectedType = type;
+        var amtInput = card.querySelector('.amount-input');
+        selectedAmount = amtInput ? (Number(amtInput.value) || price) : price;
+
+        continueBtn.disabled = false;
+      }
+
+      // Load plans
+      async function loadPlans() {
+        try {
+          var data = await apiGet('plans');
+          allPlans = data.plans || data;
+          loading.style.display = 'none';
+          plansContainer.style.display = 'block';
+          continueBtn.style.display = 'flex';
+          renderPlans(allPlans);
+        } catch (err) {
+          loading.style.display = 'none';
+          errorBox.textContent = '無法載入方案：' + err.message;
+          errorBox.classList.remove('hidden');
+        }
+      }
+
+      loadPlans();
+
+      // Continue: create order
+      continueBtn.addEventListener('click', async function() {
+        if (!selectedPlanId) return;
+        continueBtn.disabled = true;
+        continueBtn.textContent = '建立訂單中...';
+
+        try {
+          var result = await apiPost('orders', {
+            coursePlanId: selectedPlanId,
+            planType: selectedType,
+            customAmount: selectedAmount,
+            studentName: studentInfo.name,
+            studentPhone: studentInfo.phone,
+            studentEmail: studentInfo.email,
+            installmentPeriod: selectedType === 'installment' ? installmentPeriod : undefined
+          });
+
+          var orderNo = result.orderNo || (result.order && result.order.orderNo);
+          if (orderNo) {
+            window.location.href = '/sign.html?orderNo=' + encodeURIComponent(orderNo);
+          } else {
+            throw new Error('未取得訂單編號');
+          }
+        } catch (err) {
+          errorBox.textContent = '建立訂單失敗：' + err.message;
+          errorBox.classList.remove('hidden');
+          continueBtn.disabled = false;
+          continueBtn.innerHTML = '繼續簽名 &rarr;';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

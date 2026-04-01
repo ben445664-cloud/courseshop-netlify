@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+  <title>課程方案管理｜管理後台</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .admin-wrapper { min-height: 100vh; display: flex; flex-direction: column; }
+    .admin-topbar { background: black; color: white; padding: 0.75rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+    .admin-topbar h1 { font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: 1.3rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    .admin-topbar-right { display: flex; align-items: center; gap: 1rem; }
+    .admin-topbar-right span { font-size: 0.85rem; opacity: 0.8; }
+    .admin-topbar-right a { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: white; opacity: 0.7; }
+    .admin-topbar-right a:hover { opacity: 1; }
+    .admin-topbar-right button { font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; background: white; color: black; border: none; padding: 0.35rem 0.75rem; cursor: pointer; }
+    .admin-body { display: flex; flex: 1; }
+    .admin-content { flex: 1; padding: 2rem; overflow: auto; }
+
+    .form-section { margin-bottom: 2rem; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+    .form-full { grid-column: 1 / -1; }
+    .form-actions { display: flex; gap: 0.75rem; margin-top: 1rem; }
+
+    .plans-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    .plan-card { position: relative; }
+    .plan-name { font-family: "Barlow Condensed", sans-serif; font-weight: 900; font-size: 1.3rem; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 0.25rem; }
+    .plan-price { font-family: "Bebas Neue", sans-serif; font-size: 2.5rem; line-height: 1; margin-bottom: 0.25rem; }
+    .plan-original-price { font-size: 0.85rem; color: #999; text-decoration: line-through; margin-bottom: 0.5rem; }
+    .plan-desc { font-size: 0.85rem; color: #555; line-height: 1.6; margin-bottom: 0.75rem; }
+    .plan-features { list-style: none; padding: 0; margin-bottom: 1rem; }
+    .plan-features li { font-size: 0.85rem; padding: 0.25rem 0; border-bottom: 1px solid #eee; }
+    .plan-features li::before { content: '→ '; font-weight: 700; }
+
+    .badge-active { background: black; color: white; font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.15rem 0.5rem; border: 1px solid black; }
+    .badge-inactive { background: #e2e3e5; color: #383d41; font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.15rem 0.5rem; border: 1px solid #ccc; }
+
+    .btn-sm {
+      font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 0.75rem;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 0.3rem 0.6rem; border: 2px solid black; cursor: pointer; transition: all 0.1s;
+      background: white; color: black;
+    }
+    .btn-sm:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0px black; }
+    .btn-toggle-on { background: #dc2626; color: white; border-color: #dc2626; }
+    .btn-toggle-on:hover { box-shadow: 2px 2px 0px #dc2626; }
+    .btn-toggle-off { background: #16a34a; color: white; border-color: #16a34a; }
+    .btn-toggle-off:hover { box-shadow: 2px 2px 0px #16a34a; }
+
+    .plan-ops { display: flex; gap: 0.4rem; margin-top: 0.75rem; }
+
+    @media (max-width: 1024px) { .plans-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 768px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .plans-grid { grid-template-columns: 1fr; }
+      .admin-body { flex-direction: column; }
+      .admin-sidebar { width: 100%; border-right: none; border-bottom: 3px solid black; display: flex; overflow-x: auto; }
+      .admin-sidebar-link { white-space: nowrap; border-left: none !important; border-bottom: 3px solid transparent; }
+      .admin-sidebar-link.active { border-bottom-color: white; }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-wrapper">
+    <div class="admin-topbar">
+      <h1>Admin Panel</h1>
+      <div class="admin-topbar-right">
+        <span id="admin-name"></span>
+        <a href="/">前台</a>
+        <button onclick="adminLogout()">登出</button>
+      </div>
+    </div>
+    <div class="admin-body">
+      <nav class="admin-sidebar">
+        <a href="/admin/" class="admin-sidebar-link">總覽</a>
+        <a href="/admin/orders.html" class="admin-sidebar-link">訂單管理</a>
+        <a href="/admin/contracts.html" class="admin-sidebar-link">合約管理</a>
+        <a href="/admin/plans.html" class="admin-sidebar-link active">課程方案</a>
+      </nav>
+      <main class="admin-content">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-brutal-md">課程方案管理</h2>
+          <button class="btn-brutal" onclick="toggleForm()" id="toggle-form-btn">+ 新增方案</button>
+        </div>
+
+        <!-- Plan Form -->
+        <div id="plan-form" class="card-brutal form-section hidden">
+          <h3 style="font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:1rem;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:1rem;" id="form-title">新增方案</h3>
+          <input type="hidden" id="edit-id" />
+          <div class="form-grid">
+            <div>
+              <label class="label-brutal" for="plan-name">方案名稱 *</label>
+              <input type="text" id="plan-name" class="input-brutal" placeholder="例：基礎班" />
+            </div>
+            <div>
+              <label class="label-brutal" for="plan-sort">排序</label>
+              <input type="number" id="plan-sort" class="input-brutal" placeholder="0" value="0" />
+            </div>
+            <div>
+              <label class="label-brutal" for="plan-price">售價 (NT$) *</label>
+              <input type="number" id="plan-price" class="input-brutal" placeholder="例：9800" />
+            </div>
+            <div>
+              <label class="label-brutal" for="plan-original-price">原價 (選填)</label>
+              <input type="number" id="plan-original-price" class="input-brutal" placeholder="例：12000" />
+            </div>
+            <div>
+              <label class="label-brutal" for="plan-duration">課程期限 (月)</label>
+              <input type="number" id="plan-duration" class="input-brutal" placeholder="例：3" />
+            </div>
+            <div></div>
+            <div class="form-full">
+              <label class="label-brutal" for="plan-description">方案說明</label>
+              <textarea id="plan-description" class="input-brutal" rows="3" placeholder="方案說明..."></textarea>
+            </div>
+            <div class="form-full">
+              <label class="label-brutal" for="plan-features">方案特色 (每行一項)</label>
+              <textarea id="plan-features" class="input-brutal" rows="5" placeholder="每行輸入一項特色&#10;例：&#10;專業講師一對一指導&#10;即時盤中分析&#10;獨家技術指標教學"></textarea>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn-brutal" onclick="submitPlan()" id="submit-btn">儲存</button>
+            <button class="btn-brutal-outline" onclick="cancelEdit()">取消</button>
+          </div>
+        </div>
+
+        <!-- Plans Grid -->
+        <div id="plans-grid" class="plans-grid"></div>
+
+        <div id="loading" style="text-align:center;padding:3rem;">
+          <span class="loading-dot" style="animation:pulse 1s infinite 0s;"></span>
+          <span class="loading-dot" style="animation:pulse 1s infinite 0.2s;margin-left:4px;"></span>
+          <span class="loading-dot" style="animation:pulse 1s infinite 0.4s;margin-left:4px;"></span>
+        </div>
+
+        <div id="no-plans" class="hidden card-brutal" style="text-align:center;padding:3rem;color:#999;">
+          尚無方案，請點擊上方按鈕新增
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    function parseJwt(token) {
+      try {
+        const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        return JSON.parse(atob(base64));
+      } catch { return {}; }
+    }
+
+    let plans = [];
+
+    function toggleForm() {
+      const form = document.getElementById('plan-form');
+      if (form.classList.contains('hidden')) {
+        clearForm();
+        form.classList.remove('hidden');
+        document.getElementById('toggle-form-btn').textContent = '− 收起表單';
+      } else {
+        form.classList.add('hidden');
+        document.getElementById('toggle-form-btn').textContent = '+ 新增方案';
+      }
+    }
+
+    function clearForm() {
+      document.getElementById('edit-id').value = '';
+      document.getElementById('plan-name').value = '';
+      document.getElementById('plan-sort').value = '0';
+      document.getElementById('plan-price').value = '';
+      document.getElementById('plan-original-price').value = '';
+      document.getElementById('plan-duration').value = '';
+      document.getElementById('plan-description').value = '';
+      document.getElementById('plan-features').value = '';
+      document.getElementById('form-title').textContent = '新增方案';
+    }
+
+    function cancelEdit() {
+      document.getElementById('plan-form').classList.add('hidden');
+      document.getElementById('toggle-form-btn').textContent = '+ 新增方案';
+      clearForm();
+    }
+
+    function editPlan(id) {
+      const p = plans.find(x => x.id === id);
+      if (!p) return;
+
+      document.getElementById('edit-id').value = p.id;
+      document.getElementById('plan-name').value = p.name || '';
+      document.getElementById('plan-sort').value = p.sort_order ?? 0;
+      document.getElementById('plan-price').value = p.price || '';
+      document.getElementById('plan-original-price').value = p.original_price || '';
+      document.getElementById('plan-duration').value = p.duration_months || '';
+      document.getElementById('plan-description').value = p.description || '';
+      document.getElementById('plan-features').value = (p.features || []).join('\n');
+      document.getElementById('form-title').textContent = '編輯方案';
+
+      document.getElementById('plan-form').classList.remove('hidden');
+      document.getElementById('toggle-form-btn').textContent = '− 收起表單';
+      document.getElementById('plan-form').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function submitPlan() {
+      const editId = document.getElementById('edit-id').value;
+      const name = document.getElementById('plan-name').value.trim();
+      const sortOrder = parseInt(document.getElementById('plan-sort').value) || 0;
+      const price = parseInt(document.getElementById('plan-price').value);
+      const originalPrice = parseInt(document.getElementById('plan-original-price').value) || null;
+      const durationMonths = parseInt(document.getElementById('plan-duration').value) || null;
+      const description = document.getElementById('plan-description').value.trim();
+      const featuresText = document.getElementById('plan-features').value.trim();
+      const features = featuresText ? featuresText.split('\n').map(f => f.trim()).filter(Boolean) : [];
+
+      if (!name || !price) {
+        showToast('請填寫方案名稱和售價', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('submit-btn');
+      btn.disabled = true;
+      btn.textContent = '儲存中...';
+
+      const payload = { name, sort_order: sortOrder, price, original_price: originalPrice, duration_months: durationMonths, description, features };
+
+      try {
+        if (editId) {
+          await apiPut('admin-plans', { id: editId, ...payload });
+          showToast('方案已更新');
+        } else {
+          await apiPost('admin-plans', payload);
+          showToast('方案已新增');
+        }
+        cancelEdit();
+        loadPlans();
+      } catch (err) {
+        showToast('儲存失敗: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存';
+      }
+    }
+
+    async function togglePlanActive(id, currentActive) {
+      try {
+        await apiPut('admin-plans', { id, is_active: !currentActive });
+        showToast(currentActive ? '方案已下架' : '方案已上架');
+        loadPlans();
+      } catch (err) {
+        showToast('操作失敗: ' + err.message, 'error');
+      }
+    }
+
+    function renderPlans() {
+      const grid = document.getElementById('plans-grid');
+      const noPlans = document.getElementById('no-plans');
+
+      if (plans.length === 0) {
+        grid.innerHTML = '';
+        noPlans.classList.remove('hidden');
+        return;
+      }
+
+      noPlans.classList.add('hidden');
+      grid.innerHTML = plans.map(p => {
+        const features = (p.features || []).map(f => `<li>${f}</li>`).join('');
+        return `
+          <div class="card-brutal plan-card">
+            <div class="flex items-center justify-between mb-2">
+              <span class="plan-name">${p.name || '未命名'}</span>
+              ${p.is_active ? '<span class="badge-active">上架中</span>' : '<span class="badge-inactive">已下架</span>'}
+            </div>
+            <div class="plan-price">NT$${(p.price || 0).toLocaleString()}</div>
+            ${p.original_price ? `<div class="plan-original-price">原價 NT$${p.original_price.toLocaleString()}</div>` : ''}
+            ${p.description ? `<div class="plan-desc">${p.description}</div>` : ''}
+            ${features ? `<ul class="plan-features">${features}</ul>` : ''}
+            <div class="plan-ops">
+              <button class="btn-sm" onclick="editPlan('${p.id}')">編輯</button>
+              <button class="btn-sm ${p.is_active ? 'btn-toggle-on' : 'btn-toggle-off'}" onclick="togglePlanActive('${p.id}', ${!!p.is_active})">
+                ${p.is_active ? '下架' : '上架'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadPlans() {
+      try {
+        const data = await apiGet('admin-plans');
+        plans = Array.isArray(data) ? data : (data.plans || []);
+        document.getElementById('loading').classList.add('hidden');
+        renderPlans();
+      } catch (err) {
+        document.getElementById('loading').classList.add('hidden');
+        showToast('載入方案失敗: ' + err.message, 'error');
+      }
+    }
+
+    // Init
+    if (requireAdmin()) {
+      const token = localStorage.getItem('admin_token');
+      const payload = parseJwt(token);
+      document.getElementById('admin-name').textContent = payload.name || 'Admin';
+      loadPlans();
+    }
+  </script>
+</body>
+</html>
