@@ -1,0 +1,10 @@
+# This site should not appear in search engines.
+#
+# NOTE: We intentionally do NOT use "Disallow: /" here. Blocking crawling
+# would stop Google from seeing the page-level "noindex" directive
+# (meta tag + X-Robots-Tag header), which is what actually REMOVES already
+# indexed pages from search results. Let crawlers in so they can read the
+# noindex and drop the pages. Once the site is fully de-listed you may add
+# "Disallow: /" if you also want to block future crawling.
+User-agent: *
+Allow: /

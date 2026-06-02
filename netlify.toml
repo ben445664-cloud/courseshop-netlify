@@ -5,6 +5,15 @@
 [functions]
   node_bundler = "esbuild"
 
+# De-list this site from search engines.
+# X-Robots-Tag is the authoritative signal Google/Bing honour, and it also
+# covers non-HTML responses (PDFs, JSON, etc.). Combined with the per-page
+# <meta name="robots" ...> tags, this removes the site from search results.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet, noimageindex"
+
 [[redirects]]
   from = "/api/*"
   to = "/.netlify/functions/:splat"
